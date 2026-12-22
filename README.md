@@ -11,7 +11,7 @@
 A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it ends. This template runs a small scheduled GitHub Actions workflow in your own private repository. It checks your notebooks every 10 minutes. When one finishes, it opens an issue that mentions you, with the score lines of the log, and GitHub emails you.
 
 - **No server, no email password, no third-party service:** only GitHub and the Kaggle API.
-- **Light:** the animations on this page are plain SVG (under 10 KB together), so the page loads fast.
+- **Light:** the animations on this page are plain SVG (under 12 KB together), so the page loads fast.
 - **One command to set up**, with the Kaggle login you already have on your computer.
 - **Several notebooks at once.** Each run gets its own email: success, error or cancelled.
 - **Stops by itself** once every notebook is reported, so it does not spend your Actions minutes for nothing.

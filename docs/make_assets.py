@@ -54,7 +54,7 @@ def setup_svg():
 
 
 def flow_svg():
-    cycle, w, h = 13, 900, 456
+    cycle, w, h = 13, 900, 552
     checks = [(0.6, "13:40", "RUNNING", YELLOW), (2.0, "13:50", "RUNNING", YELLOW),
               (3.4, "14:00", "RUNNING", YELLOW), (4.8, "14:10", "COMPLETE", GREEN)]
     log = []
@@ -64,10 +64,30 @@ def flow_svg():
                    f'<text x="104" y="{y}" fill="{TEXT}">kaggle kernels status</text>'
                    f'<text x="306" y="{y}" fill="{color}">{state}</text></g>')
     bar_full = 316
+    steps = [(0.6, BLUE, "Checks every 10 min"), (4.8, GREEN, "Notebook finished"),
+             (5.6, GREEN, "Issue with the scores"), (7.4, BLUE, "Email to you")]
+    xs = [120, 340, 560, 780]
+    track = [f'<path d="M{xs[0]} 46H{xs[-1]}" stroke="{LINE}" stroke-width="3"/>']
+    for i in range(3):
+        t0, t1 = steps[i][0], steps[i + 1][0]
+        track.append(f'<path d="M{xs[i]} 46H{xs[i]}" stroke="{GREEN}" stroke-width="3">'
+                     f'<animate attributeName="d" dur="{cycle}s" repeatCount="indefinite" '
+                     f'values="M{xs[i]} 46H{xs[i]};M{xs[i]} 46H{xs[i]};M{xs[i]} 46H{xs[i + 1]};M{xs[i]} 46H{xs[i + 1]};M{xs[i]} 46H{xs[i]}" '
+                     f'keyTimes="0;{t0 / cycle:.4f};{t1 / cycle:.4f};0.97;1"/></path>')
+    for i, ((t, color, label), x) in enumerate(zip(steps, xs, strict=True)):
+        track.append(f'<circle cx="{x}" cy="46" r="15" fill="{BG}" stroke="{LINE}" stroke-width="2"/>'
+                     f'<g opacity="0">{show(cycle, t)}<circle cx="{x}" cy="46" r="15" fill="{color}"/>'
+                     f'<circle cx="{x}" cy="46" r="15" fill="none" stroke="{color}" stroke-width="2">'
+                     f'<animate attributeName="r" values="15;24" dur="1.4s" repeatCount="indefinite"/>'
+                     f'<animate attributeName="opacity" values=".7;0" dur="1.4s" repeatCount="indefinite"/></circle></g>'
+                     f'<text x="{x}" y="51" text-anchor="middle" class="h" fill="{TEXT}">{i + 1}</text>'
+                     f'<text x="{x}" y="84" text-anchor="middle" class="s" fill="{TEXT}">{label}</text>')
+    tracker = "".join(track)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Simulation: GitHub Actions checks the Kaggle notebook every 10 minutes. It is running three times, then complete. An issue is opened with the scores, GitHub sends an email and the schedule turns itself off.">
 <style>text{{font-family:{MONO};font-size:14px}} .h{{font-family:{SANS};font-size:15px;font-weight:600}} .s{{font-family:{SANS};font-size:13px}}</style>
 <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{BG}" stroke="{LINE}"/>
-
+{tracker}
+<g transform="translate(0 96)">
 <rect x="24" y="24" width="400" height="300" rx="10" fill="{PANEL}" stroke="{LINE}"/>
 <circle cx="46" cy="50" r="7" fill="none" stroke="{BLUE}" stroke-width="2"/>
 <path d="M46 45v5l3 2" stroke="{BLUE}" stroke-width="2" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 46 50;360 46 50" dur="2s" repeatCount="indefinite"/></path>
@@ -79,6 +99,7 @@ def flow_svg():
 <rect x="44" y="300" height="8" rx="4" fill="{GREEN}" width="0"><animate attributeName="width" dur="{cycle}s" repeatCount="indefinite" values="0;{bar_full};{bar_full};0" keyTimes="0;{4.8 / cycle:.4f};0.97;1"/></rect>
 
 <path d="M432 174h32" stroke="{LINE}" stroke-width="2"/><path d="M458 168l8 6-8 6" fill="none" stroke="{LINE}" stroke-width="2"/>
+<circle r="5" cy="174" fill="{GREEN}" opacity="0">{show(cycle, 4.9, 5.7, 0.1)}<animate attributeName="cx" dur="{cycle}s" repeatCount="indefinite" values="430;430;470;470" keyTimes="0;{4.9 / cycle:.4f};{5.6 / cycle:.4f};1"/></circle>
 
 <g opacity="0">{show(cycle, 5.6)}
 <rect x="476" y="24" width="400" height="184" rx="10" fill="{PANEL}" stroke="{GREEN}"/>
@@ -105,7 +126,8 @@ def flow_svg():
 <circle cx="48" cy="366" r="6" fill="{MUTED}"/>
 <text x="64" y="371" class="s" fill="{TEXT}">Every notebook is reported: the schedule turns itself off. No minutes wasted.</text>
 </g>
-<text x="{w / 2}" y="424" text-anchor="middle" class="s" fill="{MUTED}">Your computer can be off the whole time: everything runs on GitHub's servers.</text>
+</g>
+<text x="{w / 2}" y="528" text-anchor="middle" class="s" fill="{MUTED}">Your computer can be off the whole time: everything runs on GitHub's servers.</text>
 </svg>"""
 
 
