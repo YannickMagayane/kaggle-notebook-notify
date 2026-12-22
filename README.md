@@ -8,7 +8,7 @@
 
 **Get an email when your Kaggle notebook finishes, even with your computer off.**
 
-A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it ends. This template runs a small scheduled GitHub Actions workflow in your own private repository. It checks your notebooks every 10 minutes. When one finishes, it opens an issue that mentions you, with the score lines of the log, and GitHub emails you.
+A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it ends. This template runs a small scheduled GitHub Actions workflow in your own private repository. It checks your notebooks every 5 minutes. When one finishes, it opens an issue that mentions you, with the score lines of the log, and GitHub emails you.
 
 - **No server, no email password, no third-party service:** only GitHub and the Kaggle API.
 - **Light:** the animations on this page are plain SVG (under 12 KB together), so the page loads fast.
@@ -18,9 +18,9 @@ A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it en
 
 ## How it works
 
-<p align="center"><img src="docs/flow.svg" width="100%" alt="Simulation: GitHub Actions checks the Kaggle notebook every 10 minutes, sees it running three times then complete, opens an issue with the scores, GitHub sends an email, and the schedule turns itself off"></p>
+<p align="center"><img src="docs/flow.svg" width="100%" alt="Simulation: GitHub Actions checks the Kaggle notebook every 5 minutes, sees it running three times then complete, opens an issue with the scores, GitHub sends an email, and the schedule turns itself off"></p>
 
-1. A scheduled workflow in **your private copy** runs every 10 minutes and asks Kaggle for the status of each notebook in `notebooks.txt`.
+1. A workflow in **your private copy** asks Kaggle every 5 minutes for the status of each notebook in `notebooks.txt`. Each run watches for 50 minutes, then starts the next run itself (relay), so the watch does not depend on GitHub's often delayed schedule. A schedule twice an hour stays on as a backup.
 2. While a notebook is queued or running, nothing happens.
 3. When it is complete, failed or cancelled, the workflow downloads the log, keeps the score lines and opens an issue that mentions you.
 4. GitHub emails you, like for any mention. Each run gets one issue only.
@@ -66,14 +66,17 @@ To watch several notebooks, pass them all: `bash setup.sh you/first you/second`.
 | What | Where | Default |
 |---|---|---|
 | Notebooks to watch | `notebooks.txt` | none |
-| How often to check | `cron` in `.github/workflows/watch.yml` | every 10 minutes |
+| Minutes between two checks | repository variable `CHECK_EVERY` | 5 |
+| Minutes one run watches before relaying | repository variable `WATCH_MINUTES` (at most 55) | 50 |
+| Relay to the next run | repository variable `RELAY` (`on` or `off`) | `on` |
+| Backup schedule | `cron` in `.github/workflows/watch.yml` | at :07 and :37 |
 | Log lines in the email | repository variable `SCORE_PATTERN` (regular expression) | AUC, RMSE, score, accuracy, loss, errors |
 
 ## Good to know
 
 - **Email address:** GitHub writes to your primary email. Check that email is on for "Participating, @mentions and custom" at <https://github.com/settings/notifications>.
-- **Delay:** GitHub can start scheduled runs 5 to 15 minutes late.
-- **Cost:** about one Actions minute per check on a private repository. A run of a few hours stays well inside the free monthly quota.
+- **Why the relay:** GitHub can start scheduled runs late, and on a new repository the first one can take an hour or more. The relay keeps a check every 5 minutes anyway.
+- **Cost:** on a private repository the watch uses Actions minutes for as long as the notebook runs, so about 600 minutes for a 10-hour run. The free plan gives 2,000 minutes a month. To spend fewer, set `RELAY` to `off`: only the backup schedule then runs, which costs about 2 minutes an hour but can be late.
 - **After it stops:** the schedule turns itself off once every notebook is reported. Run `setup.sh` again, or enable the workflow in the Actions tab, before your next long run.
 - **Expired key:** if a check fails with an authentication error, run `kaggle auth login` again, then `setup.sh`.
 

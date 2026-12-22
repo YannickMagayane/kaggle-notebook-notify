@@ -2,7 +2,8 @@ name: Watch Kaggle notebooks
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # Backup only: GitHub often starts scheduled runs late. Each run relays to the next one itself.
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -12,14 +13,14 @@ permissions:
 
 concurrency:
   group: watch
-  cancel-in-progress: false
+  cancel-in-progress: false  # a relayed or scheduled run waits for the current one
 
 jobs:
   check:
     # The public template itself has no Kaggle key: only copies made from it run.
     if: github.repository != 'YannickMagayane/kaggle-notebook-notify'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,4 +48,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           NOTIFY: ${{ github.repository_owner }}
           SCORE_PATTERN: ${{ vars.SCORE_PATTERN }}
+          WATCH_MINUTES: ${{ vars.WATCH_MINUTES || '50' }}
+          CHECK_EVERY: ${{ vars.CHECK_EVERY || '5' }}
+          RELAY: ${{ vars.RELAY || 'on' }}
         run: python scripts/watch.py

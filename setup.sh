@@ -49,6 +49,6 @@ gh api -X PUT "repos/$REPO/contents/notebooks.txt" -f message="chore: watch $*" 
 gh workflow enable watch.yml -R "$REPO" >/dev/null 2>&1 || true
 gh workflow run watch.yml -R "$REPO"
 echo
-echo "Done. $REPO checks your notebooks every 10 minutes."
+echo "Done. $REPO checks your notebooks every 5 minutes."
 echo "When one finishes, an issue mentions you and GitHub emails you."
 echo "Runs: https://github.com/$REPO/actions"

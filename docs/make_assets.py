@@ -31,7 +31,7 @@ def setup_svg():
         (3.0, TEXT, "Kaggle key stored as a secret of you/kaggle-notify"),
         (3.8, GREEN, "✓ Created workflow_dispatch event for watch.yml at main"),
         (4.8, TEXT, ""),
-        (4.8, BLUE, "Done. you/kaggle-notify checks your notebooks every 10 minutes."),
+        (4.8, BLUE, "Done. you/kaggle-notify checks your notebooks every 5 minutes."),
         (5.6, TEXT, "When one finishes, an issue mentions you and GitHub emails you."),
     ]
     typed_w = len(cmd) * 9.6 + 4
@@ -55,8 +55,8 @@ def setup_svg():
 
 def flow_svg():
     cycle, w, h = 13, 900, 552
-    checks = [(0.6, "13:40", "RUNNING", YELLOW), (2.0, "13:50", "RUNNING", YELLOW),
-              (3.4, "14:00", "RUNNING", YELLOW), (4.8, "14:10", "COMPLETE", GREEN)]
+    checks = [(0.6, "13:40", "RUNNING", YELLOW), (2.0, "13:45", "RUNNING", YELLOW),
+              (3.4, "13:50", "RUNNING", YELLOW), (4.8, "13:55", "COMPLETE", GREEN)]
     log = []
     for i, (t, clock, state, color) in enumerate(checks):
         y = 132 + 34 * i
@@ -64,7 +64,7 @@ def flow_svg():
                    f'<text x="104" y="{y}" fill="{TEXT}">kaggle kernels status</text>'
                    f'<text x="306" y="{y}" fill="{color}">{state}</text></g>')
     bar_full = 316
-    steps = [(0.6, BLUE, "Checks every 10 min"), (4.8, GREEN, "Notebook finished"),
+    steps = [(0.6, BLUE, "Checks every 5 min"), (4.8, GREEN, "Notebook finished"),
              (5.6, GREEN, "Issue with the scores"), (7.4, BLUE, "Email to you")]
     xs = [120, 340, 560, 780]
     track = [f'<path d="M{xs[0]} 46H{xs[-1]}" stroke="{LINE}" stroke-width="3"/>']
@@ -83,7 +83,7 @@ def flow_svg():
                      f'<text x="{x}" y="51" text-anchor="middle" class="h" fill="{TEXT}">{i + 1}</text>'
                      f'<text x="{x}" y="84" text-anchor="middle" class="s" fill="{TEXT}">{label}</text>')
     tracker = "".join(track)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Simulation: GitHub Actions checks the Kaggle notebook every 10 minutes. It is running three times, then complete. An issue is opened with the scores, GitHub sends an email and the schedule turns itself off.">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Simulation: GitHub Actions checks the Kaggle notebook every 5 minutes. It is running three times, then complete. An issue is opened with the scores, GitHub sends an email and the schedule turns itself off.">
 <style>text{{font-family:{MONO};font-size:14px}} .h{{font-family:{SANS};font-size:15px;font-weight:600}} .s{{font-family:{SANS};font-size:13px}}</style>
 <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{BG}" stroke="{LINE}"/>
 {tracker}
@@ -91,7 +91,7 @@ def flow_svg():
 <rect x="24" y="24" width="400" height="300" rx="10" fill="{PANEL}" stroke="{LINE}"/>
 <circle cx="46" cy="50" r="7" fill="none" stroke="{BLUE}" stroke-width="2"/>
 <path d="M46 45v5l3 2" stroke="{BLUE}" stroke-width="2" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="0 46 50;360 46 50" dur="2s" repeatCount="indefinite"/></path>
-<text x="62" y="55" class="h" fill="{TEXT}">GitHub Actions · every 10 minutes</text>
+<text x="62" y="55" class="h" fill="{TEXT}">GitHub Actions · every 5 minutes</text>
 <text x="44" y="94" class="s" fill="{MUTED}">your private copy asks Kaggle for the status</text>
 {''.join(log)}
 <text x="44" y="290" class="s" fill="{MUTED}">Kaggle notebook: you/my-training</text>
