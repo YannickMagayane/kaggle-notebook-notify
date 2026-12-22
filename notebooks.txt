@@ -1,0 +1,3 @@
+# One Kaggle notebook per line: owner/notebook-slug, or its full URL.
+# Example:
+# yourname/my-training-notebook

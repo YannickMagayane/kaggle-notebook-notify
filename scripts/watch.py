@@ -1,0 +1,95 @@
+"""Checks Kaggle notebooks and opens one GitHub issue per finished notebook, mentioning the repository owner.
+
+GitHub then sends the owner its usual notification email. When every listed notebook has been reported, the
+workflow disables itself. Edit notebooks.txt and enable the workflow again to watch new runs.
+
+Environment: GH_TOKEN, GH_REPO, NOTIFY (GitHub login to mention). Kaggle credentials are written to ~/.kaggle by
+the workflow, from repository secrets.
+"""
+import csv
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+NOTIFY = os.environ["NOTIFY"]
+FINISHED = ("COMPLETE", "ERROR", "CANCEL")
+SCORE_LINE = re.compile(os.environ.get("SCORE_PATTERN") or r"AUC|RMSE|score|accuracy|loss|DONE|Error|Traceback", re.I)
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+
+
+def notebooks():
+    lines = Path("notebooks.txt").read_text().splitlines() if Path("notebooks.txt").exists() else []
+    found = [l.split("#")[0].strip() for l in lines]
+    found = [l.removeprefix("https://www.kaggle.com/code/").strip("/") for l in found if l]
+    for slug in found:
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
+            sys.exit(f"notebooks.txt: '{slug}' is not owner/notebook-slug")
+    return found
+
+
+def run_id(slug):
+    """Start time of the latest run, so a new run of the same notebook gets its own issue."""
+    out = run("kaggle", "kernels", "list", "--user", slug.split("/")[0], "--search", slug.split("/")[1], "--csv")
+    for row in csv.DictReader(io.StringIO(out.stdout)):
+        if row.get("ref") == slug:
+            return (row.get("lastRunTime") or "")[:16] or "latest run"
+    return "latest run"
+
+
+def reported(title):
+    out = run("gh", "issue", "list", "--state", "all", "--limit", "500", "--json", "title")
+    return out.returncode == 0 and any(i["title"].startswith(title) for i in json.loads(out.stdout or "[]"))
+
+
+def log_excerpt(slug):
+    folder = Path("out") / slug.replace("/", "__")
+    folder.mkdir(parents=True, exist_ok=True)
+    run("kaggle", "kernels", "output", slug, "-p", str(folder), "--file-pattern", r".*\.log$")
+    lines = []
+    for log in folder.glob("*.log"):
+        raw = log.read_text(errors="replace")
+        try:
+            raw = "".join(e.get("data", "") for e in json.loads(raw))
+        except (json.JSONDecodeError, AttributeError, TypeError):
+            pass
+        lines += [l for l in raw.splitlines() if SCORE_LINE.search(l)]
+    return "\n".join(lines[-40:]) or "(no matching lines in the log)"
+
+
+def main():
+    slugs = notebooks()
+    if not slugs:
+        print("notebooks.txt lists no notebook: nothing to watch")
+        return
+    pending = 0
+    for slug in slugs:
+        res = run("kaggle", "kernels", "status", slug)
+        if res.returncode:
+            sys.exit(f"{slug}: kaggle status failed: {(res.stderr or res.stdout)[-300:]}")
+        status = res.stdout.strip().splitlines()[-1]
+        print(status)
+        state = next((s for s in FINISHED if s in status), None)
+        title = f"Kaggle: {slug} ({run_id(slug)}) finished"
+        if not state:
+            pending += 1
+            continue
+        if reported(title):
+            continue
+        body = (f"@{NOTIFY} the notebook **{slug}** has finished.\n\nStatus: `{status}`\n\n"
+                f"https://www.kaggle.com/code/{slug}\n\n```\n{log_excerpt(slug)}\n```")
+        out = run("gh", "issue", "create", "--title", f"{title} ({state.lower()})", "--body", body)
+        print(out.stdout or out.stderr)
+    if not pending:
+        print("every notebook is reported: disabling the schedule")
+        run("gh", "workflow", "disable", "watch.yml")
+
+
+if __name__ == "__main__":
+    main()
