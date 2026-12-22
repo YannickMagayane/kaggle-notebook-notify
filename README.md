@@ -1,6 +1,7 @@
 # kaggle-notebook-notify
 
 [![CI](https://github.com/YannickMagayane/kaggle-notebook-notify/actions/workflows/ci.yml/badge.svg)](https://github.com/YannickMagayane/kaggle-notebook-notify/actions/workflows/ci.yml)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![GitHub template](https://img.shields.io/badge/GitHub-template-2ea44f?logo=github)](https://github.com/YannickMagayane/kaggle-notebook-notify/generate)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -96,7 +97,7 @@ To watch several notebooks, pass them all: `bash setup.sh you/first you/second`.
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change runs through CI: tests on Python 3.10, 3.12 and 3.13, `ruff`, `shellcheck` and `actionlint`.
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). `main` is protected: every change goes through a pull request, and it can only be merged when CI is green (tests on Python 3.10, 3.12 and 3.13, `ruff`, `shellcheck`, `actionlint`) and a bot has checked that the description matches the diff.
 
 ```bash
 pip install pytest ruff

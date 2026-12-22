@@ -1,0 +1,33 @@
+name: Pull request
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  description:
+    name: pull request description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check that the description is complete and true
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE...$HEAD" > changed.txt
+          # Lines added outside the checker and its tests, which quote leak patterns on purpose.
+          git diff -U0 "$BASE...$HEAD" -- . ':!tests' ':!scripts/check_pr.py' \
+            | grep '^+' | grep -v '^+++' > added.txt || true
+          ADDED_LINES_FILE=added.txt python scripts/check_pr.py < changed.txt
