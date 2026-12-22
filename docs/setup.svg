@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="290" viewBox="0 0 900 290" role="img" aria-label="Terminal: bash setup.sh you/my-training creates a private repository, stores the Kaggle key as a secret and starts the first check.">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:16px}</style>
+<defs><clipPath id="type"><rect x="44" y="70" height="30" width="0">
+<animate attributeName="width" dur="11s" repeatCount="indefinite" values="0;0;284;284;0" keyTimes="0;0.03;0.1455;0.97;1"/></rect></clipPath></defs>
+<rect x="0.5" y="0.5" width="899" height="289" rx="12" fill="#0d1117" stroke="#30363d"/>
+<path d="M0.5 40V12.5a12 12 0 0 1 12-12h875a12 12 0 0 1 12 12V40z" fill="#161b22"/>
+<circle cx="24" cy="20" r="6" fill="#ff5f56"/><circle cx="44" cy="20" r="6" fill="#ffbd2e"/><circle cx="64" cy="20" r="6" fill="#27c93f"/>
+<text x="450.0" y="25" text-anchor="middle" fill="#8b949e" style="font-size:13px">setup: one command</text>
+<text x="28" y="90" fill="#3fb950">$</text>
+<text x="46" y="90" fill="#e6edf3" clip-path="url(#type)">bash setup.sh you/my-training</text>
+<rect x="328" y="76" width="9" height="18" fill="#e6edf3"><animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></rect>
+<text x="28" y="124" fill="#3fb950" opacity="0">✓ Created repository you/kaggle-notify on github.com<animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2000;0.2227;0.9636;0.9864;1.0000"/></text><text x="28" y="150" fill="#e6edf3" opacity="0">Kaggle key stored as a secret of you/kaggle-notify<animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.2727;0.2955;0.9636;0.9864;1.0000"/></text><text x="28" y="176" fill="#3fb950" opacity="0">✓ Created workflow_dispatch event for watch.yml at main<animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.3455;0.3682;0.9636;0.9864;1.0000"/></text><text x="28" y="202" fill="#e6edf3" opacity="0"><animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.4364;0.4591;0.9636;0.9864;1.0000"/></text><text x="28" y="228" fill="#58a6ff" opacity="0">Done. you/kaggle-notify checks your notebooks every 10 minutes.<animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.4364;0.4591;0.9636;0.9864;1.0000"/></text><text x="28" y="254" fill="#e6edf3" opacity="0">When one finishes, an issue mentions you and GitHub emails you.<animate attributeName="opacity" dur="11s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0.0000;0.5091;0.5318;0.9636;0.9864;1.0000"/></text>
+</svg>

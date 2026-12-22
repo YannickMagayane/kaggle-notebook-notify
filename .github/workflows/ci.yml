@@ -22,7 +22,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install --quiet pytest ruff
       - name: Lint
-        run: ruff check scripts tests
+        run: ruff check scripts tests docs
       - name: Tests
         run: pytest -q
 

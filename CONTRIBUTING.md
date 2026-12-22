@@ -20,7 +20,7 @@ cd kaggle-notebook-notify
 python -m venv .venv && . .venv/bin/activate
 pip install pytest ruff
 pytest -q                  # tests: no network, kaggle and gh are faked
-ruff check scripts tests   # lint
+ruff check scripts tests docs   # lint
 shellcheck setup.sh        # shell lint
 ```
 

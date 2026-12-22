@@ -11,7 +11,7 @@ from pathlib import Path
 TYPES = {"feat", "fix", "docs", "test", "ci", "chore", "refactor", "perf"}
 SECTIONS = ("What changes for the user", "Why", "How I tested it")
 MIN_WORDS = {"What changes for the user": 12, "Why": 6, "How I tested it": 6}
-DOC_FILES = re.compile(r"(\.md$|^LICENSE$|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$)")
+DOC_FILES = re.compile(r"(\.md$|^LICENSE$|^docs/|^\.github/ISSUE_TEMPLATE/|^\.github/pull_request_template\.md$)")
 CI_FILES = re.compile(r"^(\.github/workflows/|pyproject\.toml$)")
 CODE_FILES = re.compile(r"^(scripts/[^/]+\.py|setup\.sh)$")
 PLACEHOLDER = re.compile(r"^\s*(<!--.*?-->|todo|tbd|n/?a|none|-|\.)?\s*$", re.I | re.S)
