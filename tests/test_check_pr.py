@@ -95,3 +95,10 @@ def test_the_empty_template_is_refused_in_every_section():
     found = run(body=template)
     for name in ("What changes for the user", "Why", "How I tested it"):
         assert any(f"'## {name}'" in p for p in found)
+
+
+def test_docs_folder_counts_as_documentation():
+    body = GOOD_BODY.replace("Added a case to `tests/test_watch.py` with a fake log and ran",
+                             "Opened the rendered README on GitHub and ran")
+    changed = ("README.md", "docs/flow.svg", "docs/make_assets.py")
+    assert run(title="docs: animated demo of how it works", body=body, changed=changed) == []

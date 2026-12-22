@@ -11,35 +11,24 @@
 A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it ends. This template runs a small scheduled GitHub Actions workflow in your own private repository. It checks your notebooks every 10 minutes. When one finishes, it opens an issue that mentions you, with the score lines of the log, and GitHub emails you.
 
 - **No server, no email password, no third-party service:** only GitHub and the Kaggle API.
+- **Light:** the animations on this page are plain SVG (under 10 KB together), so the page loads fast.
 - **One command to set up**, with the Kaggle login you already have on your computer.
 - **Several notebooks at once.** Each run gets its own email: success, error or cancelled.
 - **Stops by itself** once every notebook is reported, so it does not spend your Actions minutes for nothing.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[GitHub Actions<br/>every 10 minutes] -->|kaggle kernels status| B[(Kaggle API)]
-    B -->|running| A
-    B -->|complete, error or cancelled| C[Issue that mentions you<br/>with the score lines]
-    C --> D[Email from GitHub]
-```
+<p align="center"><img src="docs/flow.svg" width="100%" alt="Simulation: GitHub Actions checks the Kaggle notebook every 10 minutes, sees it running three times then complete, opens an issue with the scores, GitHub sends an email, and the schedule turns itself off"></p>
 
-What the email looks like:
-
-```text
-Kaggle: yourname/my-training (2026-12-22 13:38) finished (complete)
-
-@yourname the notebook yourname/my-training has finished.
-Status: KernelWorkerStatus.COMPLETE
-
-fold 0: AUC 0.83721
-fold 1: AUC 0.83802
-OOF AUC 0.83764
-DONE
-```
+1. A scheduled workflow in **your private copy** runs every 10 minutes and asks Kaggle for the status of each notebook in `notebooks.txt`.
+2. While a notebook is queued or running, nothing happens.
+3. When it is complete, failed or cancelled, the workflow downloads the log, keeps the score lines and opens an issue that mentions you.
+4. GitHub emails you, like for any mention. Each run gets one issue only.
+5. Once every notebook is reported, the schedule turns itself off.
 
 ## Setup in one command
+
+<p align="center"><img src="docs/setup.svg" width="100%" alt="Terminal: bash setup.sh you/my-training creates the private repository, stores the Kaggle key as a secret and starts the first check"></p>
 
 You need the [GitHub CLI](https://cli.github.com), logged in with `gh auth login`, and the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), logged in with `kaggle auth login`.
 
