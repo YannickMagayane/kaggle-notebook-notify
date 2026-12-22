@@ -1,6 +1,7 @@
 """Checks Kaggle notebooks and opens one GitHub issue per finished notebook, mentioning the repository owner.
 
-GitHub then sends the owner its usual notification email. When every listed notebook has been reported, the
+GitHub then sends the owner its usual notification email. Each run watches for up to WATCH_MINUTES and then starts
+the next run itself (relay), with the cron schedule as a backup. When every listed notebook has been reported, the
 workflow disables itself. Edit notebooks.txt and enable the workflow again to watch new runs.
 
 Environment: GH_TOKEN, GH_REPO, NOTIFY (GitHub login to mention). Kaggle credentials are written to ~/.kaggle by
@@ -14,6 +15,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 NOTIFY = os.environ["NOTIFY"]
@@ -63,32 +65,51 @@ def log_excerpt(slug):
     return "\n".join(lines[-40:]) or "(no matching lines in the log)"
 
 
-def main():
-    slugs = notebooks()
-    if not slugs:
-        print("notebooks.txt lists no notebook: nothing to watch")
-        return
+def check_once(slugs):
+    """Checks every notebook once and reports the finished ones. Returns how many are still queued or running."""
     pending = 0
     for slug in slugs:
         res = run("kaggle", "kernels", "status", slug)
         if res.returncode:
             sys.exit(f"{slug}: kaggle status failed: {(res.stderr or res.stdout)[-300:]}")
         status = res.stdout.strip().splitlines()[-1]
-        print(status)
+        print(status, flush=True)
         state = next((s for s in FINISHED if s in status), None)
-        title = f"Kaggle: {slug} ({run_id(slug)}) finished"
         if not state:
             pending += 1
             continue
+        title = f"Kaggle: {slug} ({run_id(slug)}) finished"
         if reported(title):
             continue
         body = (f"@{NOTIFY} the notebook **{slug}** has finished.\n\nStatus: `{status}`\n\n"
                 f"https://www.kaggle.com/code/{slug}\n\n```\n{log_excerpt(slug)}\n```")
         out = run("gh", "issue", "create", "--title", f"{title} ({state.lower()})", "--body", body)
-        print(out.stdout or out.stderr)
-    if not pending:
-        print("every notebook is reported: disabling the schedule")
-        run("gh", "workflow", "disable", "watch.yml")
+        print(out.stdout or out.stderr, flush=True)
+    return pending
+
+
+def main():
+    """Checks every CHECK_EVERY minutes for WATCH_MINUTES. If a notebook is still running at the end and RELAY is
+    not 'off', starts the next run itself, so the watch does not depend on GitHub's often delayed schedule."""
+    slugs = notebooks()
+    if not slugs:
+        print("notebooks.txt lists no notebook: nothing to watch")
+        return
+    every = max(1, int(os.environ.get("CHECK_EVERY") or 5)) * 60
+    minutes = min(55, int(os.environ.get("WATCH_MINUTES") or 0))  # the job itself times out at 60
+    deadline = time.monotonic() + minutes * 60
+    while True:
+        pending = check_once(slugs)
+        if not pending:
+            print("every notebook is reported: disabling the schedule")
+            run("gh", "workflow", "disable", "watch.yml")
+            return
+        if time.monotonic() + every >= deadline:
+            break
+        time.sleep(every)
+    if (os.environ.get("RELAY") or "on").lower() != "off":
+        out = run("gh", "workflow", "run", "watch.yml")
+        print("still running: next watch started" if out.returncode == 0 else f"relay failed: {out.stderr[-200:]}")
 
 
 if __name__ == "__main__":

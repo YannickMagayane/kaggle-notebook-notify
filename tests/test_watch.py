@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.fixture
 def watch(monkeypatch, tmp_path):
     monkeypatch.setenv("NOTIFY", "octocat")
-    monkeypatch.delenv("SCORE_PATTERN", raising=False)
+    for name in ("SCORE_PATTERN", "WATCH_MINUTES", "CHECK_EVERY", "RELAY"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
     spec = importlib.util.spec_from_file_location("watch", ROOT / "scripts" / "watch.py")
     module = importlib.util.module_from_spec(spec)
@@ -48,6 +49,12 @@ class FakeCli:
     def disabled(self):
         return any(c[:3] == ("gh", "workflow", "disable") for c in self.calls)
 
+    def relayed(self):
+        return any(c[:3] == ("gh", "workflow", "run") for c in self.calls)
+
+    def status_checks(self):
+        return sum(1 for c in self.calls if c[:3] == ("kaggle", "kernels", "status"))
+
 
 def write_list(text):
     Path("notebooks.txt").write_text(text)
@@ -78,6 +85,7 @@ def test_running_notebook_is_not_reported(watch, monkeypatch):
     monkeypatch.setattr(watch, "run", cli)
     watch.main()
     assert cli.created() == [] and not cli.disabled()
+    assert cli.relayed()
 
 
 def test_finished_notebook_opens_one_issue_then_disables(watch, monkeypatch):
@@ -134,3 +142,44 @@ def test_log_excerpt_keeps_score_lines_from_a_json_log(watch, monkeypatch):
 
     monkeypatch.setattr(watch, "run", fake)
     assert watch.log_excerpt("me/train") == "fold 0: AUC 0.83\nOOF AUC 0.84\nDONE"
+
+
+def test_relay_off_leaves_the_next_run_to_the_schedule(watch, monkeypatch):
+    write_list("me/train\n")
+    monkeypatch.setenv("RELAY", "off")
+    cli = FakeCli({"me/train": "RUNNING"})
+    monkeypatch.setattr(watch, "run", cli)
+    watch.main()
+    assert not cli.relayed()
+
+
+def test_one_run_checks_again_until_its_time_is_up(watch, monkeypatch):
+    write_list("me/train\n")
+    monkeypatch.setenv("WATCH_MINUTES", "15")
+    monkeypatch.setenv("CHECK_EVERY", "5")
+    clock = {"now": 0.0}
+    monkeypatch.setattr(watch.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(watch.time, "sleep", lambda s: clock.update(now=clock["now"] + s))
+    cli = FakeCli({"me/train": "RUNNING"})
+    monkeypatch.setattr(watch, "run", cli)
+    watch.main()
+    assert cli.status_checks() == 3  # at 0, 5 and 10 minutes; one at 15 would reach the limit
+    assert cli.relayed()
+
+
+def test_watch_stops_as_soon_as_the_notebook_finishes(watch, monkeypatch):
+    write_list("me/train\n")
+    monkeypatch.setenv("WATCH_MINUTES", "50")
+    states = iter(["RUNNING", "RUNNING", "COMPLETE"])
+    cli = FakeCli({"me/train": "RUNNING"})
+
+    def advancing(*cmd):
+        if cmd[:3] == ("kaggle", "kernels", "status"):
+            cli.statuses["me/train"] = next(states)
+        return cli(*cmd)
+
+    monkeypatch.setattr(watch.time, "sleep", lambda s: None)
+    monkeypatch.setattr(watch, "run", advancing)
+    watch.main()
+    assert cli.status_checks() == 3 and len(cli.created()) == 1
+    assert cli.disabled() and not cli.relayed()
