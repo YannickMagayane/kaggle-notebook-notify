@@ -1,55 +1,108 @@
 # kaggle-notebook-notify
 
-Get an email when your Kaggle notebook finishes, even with your computer off.
+[![CI](https://github.com/YannickMagayane/kaggle-notebook-notify/actions/workflows/ci.yml/badge.svg)](https://github.com/YannickMagayane/kaggle-notebook-notify/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![GitHub template](https://img.shields.io/badge/GitHub-template-2ea44f?logo=github)](https://github.com/YannickMagayane/kaggle-notebook-notify/generate)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 
-Kaggle does not tell you when a long GPU run ends. This template runs a small GitHub Actions workflow in your own private repository. Every 10 minutes it asks Kaggle for the status of your notebooks. When one finishes (complete, error or cancelled), it opens an issue that mentions you, with the score lines of the log. GitHub then sends you its usual notification email. Once every notebook is reported, the schedule turns itself off.
+**Get an email when your Kaggle notebook finishes, even with your computer off.**
 
-No email password, no server, no third-party service: only GitHub and the Kaggle API.
+A long GPU run on Kaggle can take hours, and Kaggle does not tell you when it ends. This template runs a small scheduled GitHub Actions workflow in your own private repository. It checks your notebooks every 10 minutes. When one finishes, it opens an issue that mentions you, with the score lines of the log, and GitHub emails you.
+
+- **No server, no email password, no third-party service:** only GitHub and the Kaggle API.
+- **One command to set up**, with the Kaggle login you already have on your computer.
+- **Several notebooks at once.** Each run gets its own email: success, error or cancelled.
+- **Stops by itself** once every notebook is reported, so it does not spend your Actions minutes for nothing.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[GitHub Actions<br/>every 10 minutes] -->|kaggle kernels status| B[(Kaggle API)]
+    B -->|running| A
+    B -->|complete, error or cancelled| C[Issue that mentions you<br/>with the score lines]
+    C --> D[Email from GitHub]
+```
+
+What the email looks like:
+
+```text
+Kaggle: yourname/my-training (2026-12-22 13:38) finished (complete)
+
+@yourname the notebook yourname/my-training has finished.
+Status: KernelWorkerStatus.COMPLETE
+
+fold 0: AUC 0.83721
+fold 1: AUC 0.83802
+OOF AUC 0.83764
+DONE
+```
 
 ## Setup in one command
 
-You need the [GitHub CLI](https://cli.github.com) logged in (`gh auth login`) and the [Kaggle CLI](https://github.com/Kaggle/kaggle-api) logged in on your computer.
+You need the [GitHub CLI](https://cli.github.com), logged in with `gh auth login`, and the [Kaggle CLI](https://github.com/Kaggle/kaggle-api), logged in with `kaggle auth login`.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/YannickMagayane/kaggle-notebook-notify/main/setup.sh
-less setup.sh            # read it first: it is short
-bash setup.sh yourname/your-notebook-slug
+less setup.sh                                   # read it first: it is short
+bash setup.sh yourname/your-notebook-slug       # or the notebook's full URL
 ```
 
 The script:
 
-1. creates `yourname/kaggle-notify`, a **private** copy of this template;
-2. stores the Kaggle key found on your computer as an encrypted repository secret (the key goes straight from the file to GitHub and is never printed);
+1. creates `yourname/kaggle-notify`, a **private** copy of this template (set `KAGGLE_NOTIFY_REPO` to choose another name);
+2. stores your Kaggle key as an encrypted repository secret. The key goes straight from the file to GitHub and is never printed;
 3. writes the notebooks to watch in `notebooks.txt`;
-4. starts a first check.
+4. starts a first check, so you can see it work in the **Actions** tab.
 
-Several notebooks: `bash setup.sh you/first-notebook you/second-notebook`. Run it again later to watch new notebooks.
+To watch several notebooks, pass them all: `bash setup.sh you/first you/second`. Run the script again before each new long run.
 
 ## Manual setup
 
-1. Click **Use this template → Create a new repository** and make it **private**.
-2. Add one repository secret (Settings → Secrets and variables → Actions):
-   - `KAGGLE_CREDENTIALS`: the content of `~/.kaggle/credentials.json` (created by `kaggle auth login`), or
-   - `KAGGLE_JSON`: the content of a legacy `kaggle.json`, or
-   - `KAGGLE_API_TOKEN`: a token created at <https://www.kaggle.com/settings>.
-3. List your notebooks in `notebooks.txt`, one `owner/notebook-slug` per line.
+1. Click **[Use this template](https://github.com/YannickMagayane/kaggle-notebook-notify/generate)** and make the new repository **private**.
+2. Add **one** repository secret (Settings → Secrets and variables → Actions):
+
+   | Secret | Value |
+   |---|---|
+   | `KAGGLE_CREDENTIALS` | content of `~/.kaggle/credentials.json`, created by `kaggle auth login` |
+   | `KAGGLE_JSON` | content of a legacy `~/.kaggle/kaggle.json` |
+   | `KAGGLE_API_TOKEN` | a token created at <https://www.kaggle.com/settings> |
+
+3. List your notebooks in `notebooks.txt`, one `owner/notebook-slug` or URL per line.
 4. Open **Actions → Watch Kaggle notebooks → Run workflow**.
+
+## Configuration
+
+| What | Where | Default |
+|---|---|---|
+| Notebooks to watch | `notebooks.txt` | none |
+| How often to check | `cron` in `.github/workflows/watch.yml` | every 10 minutes |
+| Log lines in the email | repository variable `SCORE_PATTERN` (regular expression) | AUC, RMSE, score, accuracy, loss, errors |
 
 ## Good to know
 
-- **Email:** GitHub writes to your primary email. Check that email is on for "Participating, @mentions and custom" in <https://github.com/settings/notifications>.
+- **Email address:** GitHub writes to your primary email. Check that email is on for "Participating, @mentions and custom" at <https://github.com/settings/notifications>.
 - **Delay:** GitHub can start scheduled runs 5 to 15 minutes late.
-- **Cost:** about one Actions minute per check on a private repository, well inside the free monthly quota for a run of a few hours.
-- **New runs:** each run of a notebook gets its own issue. After the schedule turns itself off, enable the workflow again (Actions tab) before your next long run, or run `setup.sh` again.
-- **Log lines:** by default the issue shows lines that mention AUC, RMSE, score, accuracy, loss or errors. Set a repository variable `SCORE_PATTERN` (a regular expression) to change it.
-- **Expired key:** if a check fails with an authentication error, log in again with `kaggle auth login` and rerun `setup.sh`.
+- **Cost:** about one Actions minute per check on a private repository. A run of a few hours stays well inside the free monthly quota.
+- **After it stops:** the schedule turns itself off once every notebook is reported. Run `setup.sh` again, or enable the workflow in the Actions tab, before your next long run.
+- **Expired key:** if a check fails with an authentication error, run `kaggle auth login` again, then `setup.sh`.
 
 ## Security
 
-- Keep your copy **private**. Your Kaggle key lives only in your own repository's encrypted secrets; this public template holds no key.
-- The workflow token can only read the repository, open issues and switch the workflow off.
+- Keep your copy **private**. Your Kaggle key lives only in your own repository's encrypted secrets. This public template holds no key, and its schedule never runs here.
+- The workflow token can only read the repository, open issues and turn the workflow off.
 - `setup.sh` never prints the key and sends it only to GitHub's secret store.
+- Found a problem? See [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change runs through CI: tests on Python 3.10, 3.12 and 3.13, `ruff`, `shellcheck` and `actionlint`.
+
+```bash
+pip install pytest ruff
+pytest -q && ruff check scripts tests && shellcheck setup.sh
+```
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Made by [Yannick Magayane](https://github.com/YannickMagayane).
+[MIT](LICENSE) © 2026 [Yannick Magayane](https://github.com/YannickMagayane)

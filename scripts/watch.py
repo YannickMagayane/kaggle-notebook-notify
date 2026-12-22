@@ -6,6 +6,7 @@ workflow disables itself. Edit notebooks.txt and enable the workflow again to wa
 Environment: GH_TOKEN, GH_REPO, NOTIFY (GitHub login to mention). Kaggle credentials are written to ~/.kaggle by
 the workflow, from repository secrets.
 """
+import contextlib
 import csv
 import io
 import json
@@ -17,17 +18,18 @@ from pathlib import Path
 
 NOTIFY = os.environ["NOTIFY"]
 FINISHED = ("COMPLETE", "ERROR", "CANCEL")
-SCORE_LINE = re.compile(os.environ.get("SCORE_PATTERN") or r"AUC|RMSE|score|accuracy|loss|DONE|Error|Traceback", re.I)
+SCORE_LINE = re.compile(os.environ.get("SCORE_PATTERN") or r"AUC|RMSE|score|accuracy|loss|DONE|Error|Traceback",
+                        re.IGNORECASE)
 
 
 def run(*cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=600)
 
 
 def notebooks():
     lines = Path("notebooks.txt").read_text().splitlines() if Path("notebooks.txt").exists() else []
-    found = [l.split("#")[0].strip() for l in lines]
-    found = [l.removeprefix("https://www.kaggle.com/code/").strip("/") for l in found if l]
+    found = [line.split("#")[0].strip() for line in lines]
+    found = [line.removeprefix("https://www.kaggle.com/code/").strip("/") for line in found if line]
     for slug in found:
         if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
             sys.exit(f"notebooks.txt: '{slug}' is not owner/notebook-slug")
@@ -55,11 +57,9 @@ def log_excerpt(slug):
     lines = []
     for log in folder.glob("*.log"):
         raw = log.read_text(errors="replace")
-        try:
-            raw = "".join(e.get("data", "") for e in json.loads(raw))
-        except (json.JSONDecodeError, AttributeError, TypeError):
-            pass
-        lines += [l for l in raw.splitlines() if SCORE_LINE.search(l)]
+        with contextlib.suppress(json.JSONDecodeError, AttributeError, TypeError):
+            raw = "".join(entry.get("data", "") for entry in json.loads(raw))
+        lines += [line for line in raw.splitlines() if SCORE_LINE.search(line)]
     return "\n".join(lines[-40:]) or "(no matching lines in the log)"
 
 
